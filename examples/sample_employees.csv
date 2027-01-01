@@ -1,0 +1,7 @@
+employee_id,employee_name,email,manager_id,manager_email,department
+E001,Avery Stone,avery@example.com,,,People
+E002,Jordan Lee,jordan@example.com,E001,avery@example.com,Engineering
+E003,Casey Morgan,casey@example.com,E001,,Finance
+E004,Riley Chen,riley@example.com,E002,,Engineering
+E005,Taylor Reed,taylor@example.com,E999,,Operations
+E006,Sam Patel,sam@example.com,,,Finance

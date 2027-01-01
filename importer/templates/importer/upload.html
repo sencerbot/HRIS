@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRIS Import Preview</title>
+  <link rel="stylesheet" href="{% static 'importer/styles.css' %}">
+</head>
+<body>
+  <main class="shell shell-narrow">
+    <header class="brand-row">
+      <div class="brand-mark">D</div>
+      <div><div class="eyebrow">DIVERSIO · PEOPLE DATA</div><div class="brand-name">HRIS Import Preview</div></div>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">IMPORT VALIDATION</p>
+      <h1>Check your employee data before it goes in.</h1>
+      <p class="intro">Upload an HRIS CSV to preview employee identities, reporting relationships, and data-quality issues. Nothing is written to an HR system.</p>
+    </section>
+
+    <section class="panel upload-panel">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label class="field-label" for="id_file">Employee CSV</label>
+        <div class="drop-area">
+          <div class="upload-icon">↑</div>
+          <label for="id_file" class="file-prompt">Choose a CSV file</label>
+          <p class="muted small">UTF-8 or UTF-8 with BOM · Maximum 50 MB</p>
+          {{ form.file }}
+        </div>
+        {% if form.file.errors %}<div class="form-errors">{{ form.file.errors }}</div>{% endif %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <button class="button button-primary" type="submit">Generate import preview <span>→</span></button>
+      </form>
+      <div class="schema-note">
+        <span class="eyebrow">REQUIRED COLUMNS</span>
+        <p>employee_id · employee_name · email · manager_id · manager_email · department</p>
+        <p class="muted small">Column order does not matter. Employee name and department may be blank.</p>
+      </div>
+    </section>
+
+    <footer class="page-footer">Private preview · Results expire after 15 minutes · No employee data is persisted</footer>
+  </main>
+</body>
+</html>

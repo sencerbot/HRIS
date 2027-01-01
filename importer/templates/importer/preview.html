@@ -1,0 +1,86 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import Preview · HRIS</title>
+  <link rel="stylesheet" href="{% static 'importer/styles.css' %}">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand-row brand-link" href="{% url 'importer:upload' %}">
+        <div class="brand-mark">D</div>
+        <div><div class="eyebrow">DIVERSIO · PEOPLE DATA</div><div class="brand-name">HRIS Import Preview</div></div>
+      </a>
+      <a class="button button-secondary" href="{% url 'importer:upload' %}">New preview</a>
+    </header>
+
+    <section class="result-heading">
+      <div>
+        <p class="eyebrow">IMPORT VALIDATION</p>
+        <h1>Preview results</h1>
+        <p class="muted">Review the records and reporting structure before import.</p>
+      </div>
+      <span class="status-pill"><span class="status-dot"></span> Preview complete</span>
+    </section>
+
+    <section class="metrics-grid" aria-label="Import summary">
+      <article class="metric-card"><span class="metric-label">Source rows</span><strong>{{ result.total_source_rows }}</strong><span class="metric-foot">Nonblank data records</span></article>
+      <article class="metric-card metric-good"><span class="metric-label">Accepted employees</span><strong>{{ result.accepted_employees }}</strong><span class="metric-foot">Identity checks passed</span></article>
+      <article class="metric-card {% if result.rejected_rows %}metric-warn{% endif %}"><span class="metric-label">Rejected rows</span><strong>{{ result.rejected_rows }}</strong><span class="metric-foot">Structural or identity errors</span></article>
+      <article class="metric-card"><span class="metric-label">Root employees</span><strong>{{ result.root_employees|length }}</strong><span class="metric-foot">No manager supplied</span></article>
+      <article class="metric-card"><span class="metric-label">Managers</span><strong>{{ result.manager_count }}</strong><span class="metric-foot">At least one direct report</span></article>
+      <article class="metric-card {% if result.cycle_participant_count %}metric-warn{% endif %}"><span class="metric-label">Cycle participants</span><strong>{{ result.cycle_participant_count }}</strong><span class="metric-foot">Employees in circular references</span></article>
+    </section>
+
+    <section class="panel section-panel">
+      <div class="section-heading"><div><p class="eyebrow">DATA QUALITY</p><h2>Validation breakdown</h2></div><span class="count-chip">{{ result.validation_issue_count }} issue{{ result.validation_issue_count|pluralize }}</span></div>
+      {% if result.issue_breakdown %}
+        <div class="breakdown-list">
+          {% for item in result.issue_breakdown %}
+            <div class="breakdown-row"><span>{{ item.label }}</span><strong>{{ item.count }}</strong></div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state compact">No validation issues found. The uploaded records passed all checks.</div>
+      {% endif %}
+      <div class="performance-strip"><span>Processing time <strong>{{ result.processing_time_ms }} ms</strong></span><span>Throughput <strong>{{ result.records_per_second }} rows/sec</strong></span></div>
+    </section>
+
+    <section class="panel section-panel">
+      <div class="section-heading"><div><p class="eyebrow">ROW-LEVEL DETAIL</p><h2>Validation issues</h2><p class="muted small">Source row numbers refer to the starting physical line of each CSV record.</p></div><a class="button button-secondary" href="{% url 'importer:download_errors' preview_id=preview_id %}">↓ Download CSV</a></div>
+      {% if issues_page.object_list %}
+        <div class="table-wrap"><table><thead><tr><th>Source row</th><th>Field</th><th>Issue</th><th>Details</th></tr></thead><tbody>
+          {% for issue in issues_page %}<tr><td class="mono">{{ issue.source_row }}</td><td>{{ issue.field }}</td><td><span class="issue-code">{{ issue.code }}</span></td><td>{{ issue.message }}</td></tr>{% endfor %}
+        </tbody></table></div>
+        <div class="pagination"><span>Page {{ issues_page.number }} of {{ issues_page.paginator.num_pages }}</span><div>{% if issues_page.has_previous %}<a href="?issues={{ issues_page.previous_page_number }}">Previous</a>{% endif %}{% if issues_page.has_next %}<a href="?issues={{ issues_page.next_page_number }}">Next</a>{% endif %}</div></div>
+      {% else %}<div class="empty-state compact">No row-level issues to display.</div>{% endif %}
+    </section>
+
+    <section class="panel section-panel">
+      <div class="section-heading"><div><p class="eyebrow">REPORTING STRUCTURE</p><h2>Managers and direct reports</h2></div><span class="count-chip">{{ result.manager_count }} manager{{ result.manager_count|pluralize }}</span></div>
+      {% if managers_page.object_list %}
+        <div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Manager</th><th>Email</th><th>Department</th><th class="numeric">Direct reports</th></tr></thead><tbody>
+          {% for manager in managers_page %}<tr><td class="mono">{{ manager.employee_id }}</td><td>{{ manager.employee_name|default:"—" }}</td><td>{{ manager.email }}</td><td>{{ manager.department|default:"—" }}</td><td class="numeric"><strong>{{ manager.direct_report_count }}</strong></td></tr>{% endfor %}
+        </tbody></table></div>
+        <div class="pagination"><span>Page {{ managers_page.number }} of {{ managers_page.paginator.num_pages }}</span><div>{% if managers_page.has_previous %}<a href="?managers={{ managers_page.previous_page_number }}">Previous</a>{% endif %}{% if managers_page.has_next %}<a href="?managers={{ managers_page.next_page_number }}">Next</a>{% endif %}</div></div>
+      {% else %}<div class="empty-state compact">No manager relationships were resolved.</div>{% endif %}
+    </section>
+
+    <section class="two-column">
+      <article class="panel section-panel">
+        <div class="section-heading"><div><p class="eyebrow">HIERARCHY</p><h2>Root employees</h2></div><span class="count-chip">{{ result.root_employees|length }}</span></div>
+        {% if roots_page.object_list %}<ul class="simple-list">{% for employee in roots_page %}<li><span><strong>{{ employee.employee_name|default:employee.employee_id }}</strong><small>{{ employee.employee_id }}</small></span><span class="muted">{{ employee.department }}</span></li>{% endfor %}</ul><div class="pagination"><span>Page {{ roots_page.number }} of {{ roots_page.paginator.num_pages }}</span><div>{% if roots_page.has_previous %}<a href="?roots={{ roots_page.previous_page_number }}">Previous</a>{% endif %}{% if roots_page.has_next %}<a href="?roots={{ roots_page.next_page_number }}">Next</a>{% endif %}</div></div>{% else %}<div class="empty-state compact">No root employees found.</div>{% endif %}
+      </article>
+      <article class="panel section-panel">
+        <div class="section-heading"><div><p class="eyebrow">HIERARCHY CHECK</p><h2>Cycle participants</h2></div><span class="count-chip">{{ result.cycle_participant_count }}</span></div>
+        {% if cycles_page.object_list %}<ul class="simple-list">{% for employee in cycles_page %}<li><span><strong>{{ employee.employee_name|default:employee.employee_id }}</strong><small>{{ employee.employee_id }}</small></span><span class="issue-code">Cycle</span></li>{% endfor %}</ul><div class="pagination"><span>Page {{ cycles_page.number }} of {{ cycles_page.paginator.num_pages }}</span><div>{% if cycles_page.has_previous %}<a href="?cycles={{ cycles_page.previous_page_number }}">Previous</a>{% endif %}{% if cycles_page.has_next %}<a href="?cycles={{ cycles_page.next_page_number }}">Next</a>{% endif %}</div></div>{% else %}<div class="empty-state compact">No circular reporting relationships detected.</div>{% endif %}
+      </article>
+    </section>
+
+    <footer class="page-footer">Preview results are temporary and expire after 15 minutes. <a href="{% url 'importer:upload' %}">Upload another file</a>.</footer>
+  </main>
+</body>
+</html>
